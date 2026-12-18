@@ -1,0 +1,2973 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const EduConnectApp());
+}
+
+class UserAccount {
+  final String email;
+  final String password;
+  final bool isFaculty;
+
+  const UserAccount({
+    required this.email,
+    required this.password,
+    required this.isFaculty,
+  });
+}
+
+class EduConnectApp extends StatefulWidget {
+  const EduConnectApp({super.key});
+
+  @override
+  State<EduConnectApp> createState() => _EduConnectAppState();
+}
+
+class _EduConnectAppState extends State<EduConnectApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+  bool _isLoggedIn = false;
+  bool _isFaculty = false;
+  String _userName = 'Student';
+  String _userEmail = '';
+
+  final Map<String, UserAccount> _accounts = {};
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
+
+  String _nameFromEmail(String email, bool asFaculty) {
+    final trimmed = email.trim();
+    final atIndex = trimmed.indexOf('@');
+    if (atIndex <= 0) {
+      return asFaculty ? 'Faculty' : 'Student';
+    }
+    final localPart = trimmed.substring(0, atIndex);
+    final words = localPart
+        .split(RegExp(r'[._-]+'))
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}',
+        )
+        .toList();
+    if (words.isEmpty) {
+      return asFaculty ? 'Faculty' : 'Student';
+    }
+    return words.join(' ');
+  }
+
+  String? _handleRegister({
+    required String email,
+    required String password,
+    required bool asFaculty,
+  }) {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (_accounts.containsKey(normalizedEmail)) {
+      return 'An account with this college mail already exists.';
+    }
+
+    _accounts[normalizedEmail] = UserAccount(
+      email: normalizedEmail,
+      password: password,
+      isFaculty: asFaculty,
+    );
+
+    setState(() {
+      _isLoggedIn = true;
+      _isFaculty = asFaculty;
+      _userEmail = normalizedEmail;
+      _userName = _nameFromEmail(normalizedEmail, asFaculty);
+    });
+    return null;
+  }
+
+  String? _handleLogin({
+    required String email,
+    required String password,
+    required bool asFaculty,
+  }) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final existing = _accounts[normalizedEmail];
+
+    if (existing != null) {
+      if (existing.password != password) {
+        return 'Incorrect password for this college mail.';
+      }
+      setState(() {
+        _isLoggedIn = true;
+        _isFaculty = existing.isFaculty;
+        _userEmail = existing.email;
+        _userName = _nameFromEmail(existing.email, existing.isFaculty);
+      });
+      return null;
+    }
+
+    setState(() {
+      _isLoggedIn = true;
+      _isFaculty = asFaculty;
+      _userEmail = normalizedEmail;
+      _userName = _nameFromEmail(normalizedEmail, asFaculty);
+    });
+    return null;
+  }
+
+  void _handleLogout() {
+    setState(() {
+      _isLoggedIn = false;
+      _userEmail = '';
+      _userName = 'Student';
+    });
+  }
+
+  void _switchRole(bool asFaculty) {
+    setState(() {
+      _isFaculty = asFaculty;
+      _userName = _nameFromEmail(_userEmail, asFaculty);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lightScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF4F46E5),
+      brightness: Brightness.light,
+    );
+
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF6366F1),
+      brightness: Brightness.dark,
+    );
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Edu Connect',
+      themeMode: _themeMode,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: lightScheme,
+        scaffoldBackgroundColor: const Color(0xFFF4F6FB),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: Colors.grey.shade200),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: Colors.grey.shade200),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: lightScheme.primary, width: 1.5),
+          ),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F6FB),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          indicatorColor: lightScheme.primary.withValues(alpha: 0.14),
+          elevation: 6,
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: lightScheme.primary,
+              );
+            }
+            return TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey.shade600,
+            );
+          }),
+        ),
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: darkScheme,
+        scaffoldBackgroundColor: const Color(0xFF0B1120),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          color: const Color(0xFF151E32),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFF26334D)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF151E32),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF26334D)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF26334D)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: darkScheme.primary, width: 1.5),
+          ),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0B1120),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFF151E32),
+          indicatorColor: darkScheme.primary.withValues(alpha: 0.25),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: darkScheme.primary,
+              );
+            }
+            return const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF94A3B8),
+            );
+          }),
+        ),
+      ),
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: _isLoggedIn
+            ? MainScreen(
+                key: const ValueKey('main_screen'),
+                isDarkMode: _themeMode == ThemeMode.dark,
+                onToggleTheme: _toggleTheme,
+                isFaculty: _isFaculty,
+                userName: _userName,
+                userEmail: _userEmail,
+                onSwitchRole: _switchRole,
+                onLogout: _handleLogout,
+              )
+            : LoginScreen(
+                key: const ValueKey('login_screen'),
+                isDarkMode: _themeMode == ThemeMode.dark,
+                onToggleTheme: _toggleTheme,
+                onLogin: _handleLogin,
+                onRegister: _handleRegister,
+              ),
+      ),
+    );
+  }
+}
+
+// LOGIN / REGISTER SCREEN
+
+class LoginScreen extends StatefulWidget {
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
+  final String? Function({
+    required String email,
+    required String password,
+    required bool asFaculty,
+  }) onLogin;
+  final String? Function({
+    required String email,
+    required String password,
+    required bool asFaculty,
+  }) onRegister;
+
+  const LoginScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    required this.onLogin,
+    required this.onRegister,
+  });
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
+  bool _isRegisterMode = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _asFaculty = false;
+  bool _isSubmitting = false;
+  String? _authError;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _switchMode(bool registerMode) {
+    if (_isRegisterMode == registerMode) return;
+    setState(() {
+      _isRegisterMode = registerMode;
+      _authError = null;
+      _confirmPasswordController.clear();
+    });
+    _formKey.currentState?.reset();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _authError = null);
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+
+    final error = _isRegisterMode
+        ? widget.onRegister(
+            email: _emailController.text,
+            password: _passwordController.text,
+            asFaculty: _asFaculty,
+          )
+        : widget.onLogin(
+            email: _emailController.text,
+            password: _passwordController.text,
+            asFaculty: _asFaculty,
+          );
+
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+      _authError = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Toggle Theme',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.isDarkMode
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF4F46E5)
+                                  .withValues(alpha: 0.3),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.school_rounded,
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Edu Connect',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isRegisterMode
+                          ? 'Create your account with college mail and password.'
+                          : 'Sign in with your college mail and password to continue.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : Colors.grey.shade600,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+
+                    // Login / Register Tab Switcher
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF151E32)
+                            : Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => _switchMode(false),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: !_isRegisterMode
+                                      ? (isDark
+                                          ? scheme.primary
+                                          : Colors.white)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'Login',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: !_isRegisterMode
+                                        ? (isDark
+                                            ? Colors.white
+                                            : scheme.primary)
+                                        : (isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : Colors.grey.shade700),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => _switchMode(true),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _isRegisterMode
+                                      ? (isDark
+                                          ? scheme.primary
+                                          : Colors.white)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'Register',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: _isRegisterMode
+                                        ? (isDark
+                                            ? Colors.white
+                                            : scheme.primary)
+                                        : (isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : Colors.grey.shade700),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          icon: Icon(Icons.person_rounded),
+                          label: Text('Student'),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: Icon(Icons.badge_rounded),
+                          label: Text('Faculty'),
+                        ),
+                      ],
+                      selected: {_asFaculty},
+                      onSelectionChanged: (selection) {
+                        setState(() => _asFaculty = selection.first);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_authError != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                margin: const EdgeInsets.only(bottom: 14),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.red.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      color: Colors.red,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _authError!,
+                                        style: const TextStyle(
+                                          color: Colors.red,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const Text(
+                              'College Mail',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                hintText: 'Enter your college mail',
+                                prefixIcon: Icon(Icons.alternate_email_rounded),
+                              ),
+                              validator: (value) {
+                                final text = (value ?? '').trim();
+                                if (text.isEmpty) {
+                                  return 'Please enter your college mail';
+                                }
+                                if (!text.contains('@') ||
+                                    !text.contains('.')) {
+                                  return 'Enter a valid email address';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Password',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              textInputAction: _isRegisterMode
+                                  ? TextInputAction.next
+                                  : TextInputAction.done,
+                              onFieldSubmitted:
+                                  _isRegisterMode ? null : (_) => _submit(),
+                              decoration: InputDecoration(
+                                hintText: 'Enter your password',
+                                prefixIcon:
+                                    const Icon(Icons.lock_outline_rounded),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePassword
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off_rounded
+                                        : Icons.visibility_rounded,
+                                  ),
+                                ),
+                              ),
+                              validator: (value) {
+                                final text = value ?? '';
+                                if (text.isEmpty) {
+                                  return 'Please enter your password';
+                                }
+                                if (text.length < 4) {
+                                  return 'Password must be at least 4 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            if (_isRegisterMode) ...[
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Confirm Password',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _confirmPasswordController,
+                                obscureText: _obscureConfirmPassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  hintText: 'Re-enter your password',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_reset_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscureConfirmPassword
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    onPressed: () => setState(
+                                      () => _obscureConfirmPassword =
+                                          !_obscureConfirmPassword,
+                                    ),
+                                    icon: Icon(
+                                      _obscureConfirmPassword
+                                          ? Icons.visibility_off_rounded
+                                          : Icons.visibility_rounded,
+                                    ),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if ((value ?? '').isEmpty) {
+                                    return 'Please confirm your password';
+                                  }
+                                  if (value != _passwordController.text) {
+                                    return 'Passwords do not match';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ],
+                            const SizedBox(height: 22),
+                            SizedBox(
+                              height: 50,
+                              child: FilledButton.icon(
+                                onPressed: _isSubmitting ? null : _submit,
+                                icon: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Icon(
+                                        _isRegisterMode
+                                            ? Icons.person_add_alt_1_rounded
+                                            : Icons.login_rounded,
+                                      ),
+                                label: Text(
+                                  _isSubmitting
+                                      ? (_isRegisterMode
+                                          ? 'Creating account...'
+                                          : 'Signing in...')
+                                      : (_isRegisterMode
+                                          ? 'Register as ${_asFaculty ? 'Faculty' : 'Student'}'
+                                          : 'Login as ${_asFaculty ? 'Faculty' : 'Student'}'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// MODELS
+
+class FacultySlot {
+  final String label;
+  final String department;
+  final String location;
+
+  const FacultySlot({
+    required this.label,
+    required this.department,
+    required this.location,
+  });
+}
+
+const List<FacultySlot> facultyOptions = [
+  FacultySlot(
+    label: 'Faculty Advisor 1',
+    department: 'Data Structures & Algorithms',
+    location: 'Academic Block A',
+  ),
+  FacultySlot(
+    label: 'Faculty Advisor 2',
+    department: 'Computer Networks',
+    location: 'Academic Block B',
+  ),
+  FacultySlot(
+    label: 'Faculty Advisor 3',
+    department: 'Database Systems',
+    location: 'Academic Block C',
+  ),
+];
+
+class Doubt {
+  final String id;
+  final String senderRole;
+  final String subject;
+  final String question;
+  String reply;
+  String status;
+  final String timeAgo;
+
+  Doubt({
+    required this.id,
+    required this.senderRole,
+    required this.subject,
+    required this.question,
+    this.reply = '',
+    this.status = 'Pending',
+    this.timeAgo = 'Just now',
+  });
+}
+
+class Appointment {
+  final String id;
+  final String senderRole;
+  final String faculty;
+  final String subject;
+  final String date;
+  final String time;
+  String status;
+
+  Appointment({
+    required this.id,
+    required this.senderRole,
+    required this.faculty,
+    required this.subject,
+    required this.date,
+    required this.time,
+    this.status = 'Pending',
+  });
+}
+
+class AppNotification {
+  final String title;
+  final String subtitle;
+  final String time;
+  final IconData icon;
+  final Color color;
+  bool unread;
+
+  AppNotification({
+    required this.title,
+    required this.subtitle,
+    required this.time,
+    required this.icon,
+    required this.color,
+    this.unread = true,
+  });
+}
+
+// MAIN SCREEN
+
+class MainScreen extends StatefulWidget {
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
+  final bool isFaculty;
+  final String userName;
+  final String userEmail;
+  final ValueChanged<bool> onSwitchRole;
+  final VoidCallback onLogout;
+
+  const MainScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    required this.isFaculty,
+    required this.userName,
+    required this.userEmail,
+    required this.onSwitchRole,
+    required this.onLogout,
+  });
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int selectedIndex = 0;
+
+  final List<Doubt> doubts = [
+    Doubt(
+      id: 'd1',
+      senderRole: 'Student',
+      subject: 'Data Structures',
+      question:
+          'What is the core difference between a Stack and a Queue, and when should I prefer each?',
+      timeAgo: '2h ago',
+    ),
+    Doubt(
+      id: 'd2',
+      senderRole: 'Student',
+      subject: 'Computer Networks',
+      question: 'Can you briefly explain the purpose of the OSI model?',
+      reply:
+          'The OSI model organizes networking into 7 layers—from Physical to Application—making protocol design and troubleshooting structured.',
+      status: 'Answered',
+      timeAgo: '1d ago',
+    ),
+    Doubt(
+      id: 'd3',
+      senderRole: 'Student',
+      subject: 'DBMS',
+      question: 'How does indexing speed up SELECT queries?',
+      timeAgo: '3d ago',
+    ),
+  ];
+
+  final List<Appointment> appointments = [
+    Appointment(
+      id: 'a1',
+      senderRole: 'Student',
+      faculty: 'Faculty Advisor 1',
+      subject: 'Data Structures',
+      date: '18 Dec 2026',
+      time: '11:00 AM',
+    ),
+    Appointment(
+      id: 'a2',
+      senderRole: 'Student',
+      faculty: 'Faculty Advisor 2',
+      subject: 'Computer Networks',
+      date: '19 Dec 2026',
+      time: '02:00 PM',
+      status: 'Approved',
+    ),
+  ];
+
+  final List<AppNotification> notifications = [
+    AppNotification(
+      title: 'Appointment Approved',
+      subtitle: 'Your session request for Computer Networks was approved.',
+      time: '1h ago',
+      icon: Icons.event_available_rounded,
+      color: Colors.green,
+    ),
+    AppNotification(
+      title: 'New Reply Received',
+      subtitle: 'A faculty reply was posted to your doubt.',
+      time: '1d ago',
+      icon: Icons.mark_chat_read_rounded,
+      color: Colors.indigo,
+      unread: false,
+    ),
+  ];
+
+  void _showSnack(
+    String message, {
+    Color? color,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        margin: const EdgeInsets.all(16),
+        action: actionLabel != null && onAction != null
+            ? SnackBarAction(
+                label: actionLabel,
+                textColor: Colors.white,
+                onPressed: onAction,
+              )
+            : null,
+      ),
+    );
+  }
+
+  void _pushNotification(
+    String title,
+    String subtitle,
+    IconData icon,
+    Color color,
+  ) {
+    notifications.insert(
+      0,
+      AppNotification(
+        title: title,
+        subtitle: subtitle,
+        time: 'Just now',
+        icon: icon,
+        color: color,
+      ),
+    );
+  }
+
+  void addDoubt(String subject, String question) {
+    setState(() {
+      doubts.insert(
+        0,
+        Doubt(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          senderRole: 'Student',
+          subject: subject,
+          question: question,
+        ),
+      );
+      _pushNotification(
+        'Doubt Submitted',
+        'Your question in $subject is now awaiting reply.',
+        Icons.forum_rounded,
+        Colors.indigo,
+      );
+    });
+    _showSnack('Doubt submitted!', color: Colors.indigo);
+  }
+
+  void deleteDoubt(Doubt doubt) {
+    final index = doubts.indexOf(doubt);
+    setState(() => doubts.remove(doubt));
+    _showSnack(
+      'Doubt removed.',
+      actionLabel: 'Undo',
+      onAction: () => setState(() => doubts.insert(index, doubt)),
+    );
+  }
+
+  void addAppointment(
+    String subject,
+    String faculty,
+    String date,
+    String time,
+  ) {
+    setState(() {
+      appointments.insert(
+        0,
+        Appointment(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          senderRole: 'Student',
+          faculty: faculty,
+          subject: subject,
+          date: date,
+          time: time,
+        ),
+      );
+      _pushNotification(
+        'Session Requested',
+        '$faculty • $date at $time',
+        Icons.calendar_month_rounded,
+        Colors.orange,
+      );
+    });
+    _showSnack('Request sent to $faculty.', color: Colors.indigo);
+  }
+
+  void deleteAppointment(Appointment appointment) {
+    final index = appointments.indexOf(appointment);
+    setState(() => appointments.remove(appointment));
+    _showSnack(
+      'Appointment cancelled.',
+      actionLabel: 'Undo',
+      onAction: () => setState(() => appointments.insert(index, appointment)),
+    );
+  }
+
+  void updateDoubt(Doubt doubt, String reply) {
+    setState(() {
+      doubt.reply = reply;
+      doubt.status = 'Answered';
+      _pushNotification(
+        'Doubt Answered',
+        'Reply posted for ${doubt.subject}.',
+        Icons.verified_rounded,
+        Colors.green,
+      );
+    });
+    _showSnack('Reply sent.', color: Colors.green.shade700);
+  }
+
+  void updateAppointment(Appointment appointment, String status) {
+    setState(() {
+      appointment.status = status;
+      _pushNotification(
+        'Appointment $status',
+        '${appointment.subject} • ${appointment.date}',
+        status == 'Approved'
+            ? Icons.check_circle_rounded
+            : Icons.cancel_rounded,
+        status == 'Approved' ? Colors.green : Colors.red,
+      );
+    });
+    _showSnack(
+      'Appointment $status.',
+      color: status == 'Approved' ? Colors.green.shade700 : Colors.red.shade700,
+    );
+  }
+
+  void _openNotifications() {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Text(
+                        'Notifications',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            for (final n in notifications) {
+                              n.unread = false;
+                            }
+                          });
+                          setSheetState(() {});
+                        },
+                        child: const Text('Mark all read'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (notifications.isEmpty)
+                    const EmptyState(
+                      icon: Icons.notifications_none_rounded,
+                      message: 'No notifications yet.',
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: notifications.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) {
+                          final n = notifications[i];
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            tileColor: n.unread
+                                ? n.color.withValues(alpha: 0.08)
+                                : Colors.transparent,
+                            leading: CircleAvatar(
+                              backgroundColor: n.color.withValues(alpha: 0.14),
+                              child: Icon(n.icon, color: n.color, size: 20),
+                            ),
+                            title: Text(
+                              n.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: Text(
+                              n.subtitle,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            trailing: Text(
+                              n.time,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openProfileSheet() {
+    final scheme = Theme.of(context).colorScheme;
+    final answeredCount = doubts.where((d) => d.status == 'Answered').length;
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: scheme.primary.withValues(alpha: 0.14),
+                child: Icon(
+                  widget.isFaculty ? Icons.badge_rounded : Icons.person_rounded,
+                  size: 32,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                widget.userName,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              if (widget.userEmail.isNotEmpty)
+                Text(
+                  widget.userEmail,
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade500),
+                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: MiniStat(label: 'Doubts', value: '${doubts.length}'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: MiniStat(label: 'Answered', value: '$answeredCount'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: MiniStat(
+                      label: 'Sessions',
+                      value: '${appointments.length}',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Icon(
+                  widget.isDarkMode
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                ),
+                title: const Text('Appearance'),
+                subtitle: Text(widget.isDarkMode ? 'Dark Mode' : 'Light Mode'),
+                trailing: Switch(
+                  value: widget.isDarkMode,
+                  onChanged: (_) {
+                    widget.onToggleTheme();
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.person_rounded),
+                    label: Text('Student'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.badge_rounded),
+                    label: Text('Faculty'),
+                  ),
+                ],
+                selected: {widget.isFaculty},
+                onSelectionChanged: (selection) {
+                  widget.onSwitchRole(selection.first);
+                  setState(() => selectedIndex = 0);
+                  Navigator.pop(context);
+                },
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    widget.onLogout();
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Logout'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: BorderSide(color: Colors.red.withValues(alpha: 0.35)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasUnread = notifications.any((n) => n.unread);
+
+    final pages = widget.isFaculty
+        ? [
+            FacultyDashboard(
+              doubts: doubts,
+              appointments: appointments,
+              onReply: updateDoubt,
+              onAppointmentUpdate: updateAppointment,
+              onNavigate: (index) => setState(() => selectedIndex = index),
+            ),
+            FacultyDoubtsPage(
+              doubts: doubts,
+              onReply: updateDoubt,
+            ),
+            FacultyAppointmentsPage(
+              appointments: appointments,
+              onUpdate: updateAppointment,
+            ),
+          ]
+        : [
+            StudentDashboard(
+              userName: widget.userName,
+              doubts: doubts,
+              appointments: appointments,
+              onNavigate: (index) => setState(() => selectedIndex = index),
+            ),
+            StudentDoubtsPage(
+              doubts: doubts,
+              onAdd: addDoubt,
+              onDelete: deleteDoubt,
+            ),
+            StudentAppointmentsPage(
+              appointments: appointments,
+              onBook: addAppointment,
+              onDelete: deleteAppointment,
+            ),
+          ];
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 18,
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.school_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Edu Connect',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Toggle Theme',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.isDarkMode
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Notifications',
+                onPressed: _openNotifications,
+                icon: const Icon(Icons.notifications_outlined),
+              ),
+              if (hasUnread)
+                Positioned(
+                  right: 11,
+                  top: 11,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 14, left: 4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _openProfileSheet,
+              child: CircleAvatar(
+                radius: 16,
+                backgroundColor: scheme.primary.withValues(alpha: 0.14),
+                child: Icon(
+                  widget.isFaculty ? Icons.badge_rounded : Icons.person_rounded,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: KeyedSubtree(
+          key: ValueKey('${widget.isFaculty}_$selectedIndex'),
+          child: pages[selectedIndex],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => selectedIndex = index);
+        },
+        destinations: widget.isFaculty
+            ? const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard_rounded),
+                  label: 'Dashboard',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.forum_outlined),
+                  selectedIcon: Icon(Icons.forum_rounded),
+                  label: 'Doubts',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_month_outlined),
+                  selectedIcon: Icon(Icons.calendar_month_rounded),
+                  label: 'Appointments',
+                ),
+              ]
+            : const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.forum_outlined),
+                  selectedIcon: Icon(Icons.forum_rounded),
+                  label: 'My Doubts',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_month_outlined),
+                  selectedIcon: Icon(Icons.calendar_month_rounded),
+                  label: 'Appointments',
+                ),
+              ],
+      ),
+    );
+  }
+}
+
+// STUDENT DASHBOARD
+
+class StudentDashboard extends StatelessWidget {
+  final String userName;
+  final List<Doubt> doubts;
+  final List<Appointment> appointments;
+  final Function(int) onNavigate;
+
+  const StudentDashboard({
+    super.key,
+    required this.userName,
+    required this.doubts,
+    required this.appointments,
+    required this.onNavigate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final firstName = userName.split(' ').first;
+    final pendingDoubts = doubts.where((d) => d.status == 'Pending').length;
+    final answeredDoubts = doubts.where((d) => d.status == 'Answered').length;
+    final progress = doubts.isEmpty ? 0.0 : answeredDoubts / doubts.length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+      children: [
+        HeroBanner(
+          greeting: 'Welcome, $firstName!',
+          subtitle:
+              '$pendingDoubts doubt${pendingDoubts == 1 ? '' : 's'} pending • ${appointments.length} total appointment${appointments.length == 1 ? '' : 's'}.',
+          badgeText: 'STUDENT PORTAL',
+          colors: const [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+          progressLabel: 'Doubts Resolved',
+          progressValue: progress,
+          progressText: '$answeredDoubts/${doubts.length}',
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: DashboardCard(
+                title: 'Total Doubts',
+                value: '${doubts.length}',
+                icon: Icons.forum_rounded,
+                color: const Color(0xFF4F46E5),
+                onTap: () => onNavigate(1),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DashboardCard(
+                title: 'Appointments',
+                value: '${appointments.length}',
+                icon: Icons.calendar_month_rounded,
+                color: const Color(0xFFF59E0B),
+                onTap: () => onNavigate(2),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        SectionTitle(
+          title: 'Recent Doubts',
+          actionLabel: 'See all',
+          onAction: () => onNavigate(1),
+        ),
+        ...doubts.take(2).map((doubt) => DoubtCard(doubt: doubt)),
+        const SizedBox(height: 14),
+        SectionTitle(
+          title: 'Upcoming Appointments',
+          actionLabel: 'See all',
+          onAction: () => onNavigate(2),
+        ),
+        ...appointments
+            .take(2)
+            .map((appointment) => AppointmentCard(appointment: appointment)),
+      ],
+    );
+  }
+}
+
+// STUDENT DOUBTS
+
+class StudentDoubtsPage extends StatefulWidget {
+  final List<Doubt> doubts;
+  final Function(String, String) onAdd;
+  final Function(Doubt) onDelete;
+
+  const StudentDoubtsPage({
+    super.key,
+    required this.doubts,
+    required this.onAdd,
+    required this.onDelete,
+  });
+
+  @override
+  State<StudentDoubtsPage> createState() => _StudentDoubtsPageState();
+}
+
+class _StudentDoubtsPageState extends State<StudentDoubtsPage> {
+  String filter = 'All';
+  String query = '';
+
+  void showAddDoubtDialog(BuildContext context) {
+    final subjectController = TextEditingController();
+    final questionController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Ask a Doubt'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: subjectController,
+              decoration: const InputDecoration(
+                labelText: 'Subject',
+                hintText: 'e.g. Data Structures',
+                prefixIcon: Icon(Icons.book_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: questionController,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Your Question',
+                hintText: 'Write your doubt clearly...',
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              if (subjectController.text.trim().isNotEmpty &&
+                  questionController.text.trim().isNotEmpty) {
+                widget.onAdd(
+                  subjectController.text.trim(),
+                  questionController.text.trim(),
+                );
+                Navigator.pop(context);
+              }
+            },
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.doubts.where((d) {
+      final matchesFilter = filter == 'All' || d.status == filter;
+      final q = query.toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          d.subject.toLowerCase().contains(q) ||
+          d.question.toLowerCase().contains(q);
+      return matchesFilter && matchesQuery;
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showAddDoubtDialog(context),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Ask Doubt'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 96),
+        children: [
+          const SectionTitle(title: 'My Doubts'),
+          TextField(
+            onChanged: (val) => setState(() => query = val),
+            decoration: const InputDecoration(
+              hintText: 'Search by subject or question...',
+              prefixIcon: Icon(Icons.search_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilterBar(
+            options: const ['All', 'Pending', 'Answered'],
+            selected: filter,
+            onSelected: (val) => setState(() => filter = val),
+          ),
+          const SizedBox(height: 14),
+          if (filtered.isEmpty)
+            const EmptyState(
+              icon: Icons.forum_outlined,
+              message: 'No doubts match your search.',
+            )
+          else
+            ...filtered.map(
+              (doubt) => DoubtCard(
+                doubt: doubt,
+                onDelete: doubt.status == 'Pending'
+                    ? () => widget.onDelete(doubt)
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// STUDENT APPOINTMENTS
+
+class StudentAppointmentsPage extends StatefulWidget {
+  final List<Appointment> appointments;
+  final Function(String, String, String, String) onBook;
+  final Function(Appointment) onDelete;
+
+  const StudentAppointmentsPage({
+    super.key,
+    required this.appointments,
+    required this.onBook,
+    required this.onDelete,
+  });
+
+  @override
+  State<StudentAppointmentsPage> createState() =>
+      _StudentAppointmentsPageState();
+}
+
+class _StudentAppointmentsPageState extends State<StudentAppointmentsPage> {
+  String filter = 'All';
+  String query = '';
+
+  void showBookingDialog(BuildContext context) {
+    final subjectController = TextEditingController();
+    String faculty = facultyOptions.first.label;
+    String date = '18 Dec 2026';
+    String time = '11:00 AM';
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final selectedInfo =
+                facultyOptions.firstWhere((f) => f.label == faculty);
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: const Text('Book Appointment'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: subjectController,
+                      decoration: const InputDecoration(
+                        labelText: 'Subject / Topic',
+                        hintText: 'e.g. Project Guidance',
+                        prefixIcon: Icon(Icons.subject_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: faculty,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Faculty',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      items: facultyOptions
+                          .map(
+                            (f) => DropdownMenuItem(
+                              value: f.label,
+                              child: Text(f.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setDialogState(() => faculty = value!);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${selectedInfo.department} • ${selectedInfo.location}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: date,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Date',
+                        prefixIcon: Icon(Icons.calendar_today_rounded),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: '18 Dec 2026',
+                          child: Text('18 Dec 2026'),
+                        ),
+                        DropdownMenuItem(
+                          value: '19 Dec 2026',
+                          child: Text('19 Dec 2026'),
+                        ),
+                        DropdownMenuItem(
+                          value: '20 Dec 2026',
+                          child: Text('20 Dec 2026'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setDialogState(() => date = value!);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: time,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Time',
+                        prefixIcon: Icon(Icons.access_time_rounded),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: '11:00 AM',
+                          child: Text('11:00 AM'),
+                        ),
+                        DropdownMenuItem(
+                          value: '12:00 PM',
+                          child: Text('12:00 PM'),
+                        ),
+                        DropdownMenuItem(
+                          value: '02:00 PM',
+                          child: Text('02:00 PM'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setDialogState(() => time = value!);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (subjectController.text.trim().isNotEmpty) {
+                      widget.onBook(
+                        subjectController.text.trim(),
+                        faculty,
+                        date,
+                        time,
+                      );
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: const Text('Book Now'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.appointments.where((a) {
+      final matchesFilter = filter == 'All' || a.status == filter;
+      final q = query.toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          a.subject.toLowerCase().contains(q) ||
+          a.faculty.toLowerCase().contains(q);
+      return matchesFilter && matchesQuery;
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showBookingDialog(context),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Book Session'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 96),
+        children: [
+          const SectionTitle(title: 'My Appointments'),
+          TextField(
+            onChanged: (val) => setState(() => query = val),
+            decoration: const InputDecoration(
+              hintText: 'Search faculty or subject...',
+              prefixIcon: Icon(Icons.search_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilterBar(
+            options: const ['All', 'Pending', 'Approved', 'Declined'],
+            selected: filter,
+            onSelected: (val) => setState(() => filter = val),
+          ),
+          const SizedBox(height: 14),
+          if (filtered.isEmpty)
+            const EmptyState(
+              icon: Icons.calendar_month_outlined,
+              message: 'No appointments found.',
+            )
+          else
+            ...filtered.map(
+              (appointment) => AppointmentCard(
+                appointment: appointment,
+                onDelete: appointment.status == 'Pending'
+                    ? () => widget.onDelete(appointment)
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// FACULTY DASHBOARD
+
+class FacultyDashboard extends StatelessWidget {
+  final List<Doubt> doubts;
+  final List<Appointment> appointments;
+  final Function(Doubt, String) onReply;
+  final Function(Appointment, String) onAppointmentUpdate;
+  final Function(int) onNavigate;
+
+  const FacultyDashboard({
+    super.key,
+    required this.doubts,
+    required this.appointments,
+    required this.onReply,
+    required this.onAppointmentUpdate,
+    required this.onNavigate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pendingDoubts =
+        doubts.where((doubt) => doubt.status == 'Pending').length;
+    final answeredDoubts =
+        doubts.where((doubt) => doubt.status == 'Answered').length;
+    final pendingAppointments =
+        appointments.where((a) => a.status == 'Pending').length;
+    final progress = doubts.isEmpty ? 0.0 : answeredDoubts / doubts.length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+      children: [
+        HeroBanner(
+          greeting: 'Faculty Overview',
+          subtitle:
+              '$pendingDoubts doubt${pendingDoubts == 1 ? '' : 's'} awaiting reply • $pendingAppointments booking request${pendingAppointments == 1 ? '' : 's'}.',
+          badgeText: 'FACULTY PORTAL',
+          colors: const [Color(0xFF0F766E), Color(0xFF2563EB)],
+          progressLabel: 'Response Progress',
+          progressValue: progress,
+          progressText: '$answeredDoubts/${doubts.length}',
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: DashboardCard(
+                title: 'Pending Doubts',
+                value: '$pendingDoubts',
+                icon: Icons.mark_chat_unread_rounded,
+                color: const Color(0xFF0F766E),
+                onTap: () => onNavigate(1),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DashboardCard(
+                title: 'Requests',
+                value: '$pendingAppointments',
+                icon: Icons.pending_actions_rounded,
+                color: const Color(0xFFF59E0B),
+                onTap: () => onNavigate(2),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        SectionTitle(
+          title: 'Recent Student Doubts',
+          actionLabel: 'See all',
+          onAction: () => onNavigate(1),
+        ),
+        ...doubts.take(2).map(
+              (doubt) => FacultyDoubtCard(
+                doubt: doubt,
+                onReply: onReply,
+              ),
+            ),
+        const SizedBox(height: 14),
+        SectionTitle(
+          title: 'Appointment Requests',
+          actionLabel: 'See all',
+          onAction: () => onNavigate(2),
+        ),
+        ...appointments.take(2).map(
+              (appointment) => FacultyAppointmentCard(
+                appointment: appointment,
+                onUpdate: onAppointmentUpdate,
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+// FACULTY DOUBTS
+
+class FacultyDoubtsPage extends StatefulWidget {
+  final List<Doubt> doubts;
+  final Function(Doubt, String) onReply;
+
+  const FacultyDoubtsPage({
+    super.key,
+    required this.doubts,
+    required this.onReply,
+  });
+
+  @override
+  State<FacultyDoubtsPage> createState() => _FacultyDoubtsPageState();
+}
+
+class _FacultyDoubtsPageState extends State<FacultyDoubtsPage> {
+  String filter = 'All';
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.doubts.where((d) {
+      final matchesFilter = filter == 'All' || d.status == filter;
+      final q = query.toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          d.senderRole.toLowerCase().contains(q) ||
+          d.subject.toLowerCase().contains(q) ||
+          d.question.toLowerCase().contains(q);
+      return matchesFilter && matchesQuery;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+      children: [
+        const SectionTitle(title: 'Student Doubts'),
+        TextField(
+          onChanged: (val) => setState(() => query = val),
+          decoration: const InputDecoration(
+            hintText: 'Search subject or question...',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilterBar(
+          options: const ['All', 'Pending', 'Answered'],
+          selected: filter,
+          onSelected: (val) => setState(() => filter = val),
+        ),
+        const SizedBox(height: 14),
+        if (filtered.isEmpty)
+          const EmptyState(
+            icon: Icons.forum_outlined,
+            message: 'All caught up! No doubts here.',
+          )
+        else
+          ...filtered.map(
+            (doubt) => FacultyDoubtCard(
+              doubt: doubt,
+              onReply: widget.onReply,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// FACULTY APPOINTMENTS
+
+class FacultyAppointmentsPage extends StatefulWidget {
+  final List<Appointment> appointments;
+  final Function(Appointment, String) onUpdate;
+
+  const FacultyAppointmentsPage({
+    super.key,
+    required this.appointments,
+    required this.onUpdate,
+  });
+
+  @override
+  State<FacultyAppointmentsPage> createState() =>
+      _FacultyAppointmentsPageState();
+}
+
+class _FacultyAppointmentsPageState extends State<FacultyAppointmentsPage> {
+  String filter = 'All';
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.appointments.where((a) {
+      final matchesFilter = filter == 'All' || a.status == filter;
+      final q = query.toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          a.senderRole.toLowerCase().contains(q) ||
+          a.subject.toLowerCase().contains(q);
+      return matchesFilter && matchesQuery;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+      children: [
+        const SectionTitle(title: 'Appointment Requests'),
+        TextField(
+          onChanged: (val) => setState(() => query = val),
+          decoration: const InputDecoration(
+            hintText: 'Search subject or status...',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilterBar(
+          options: const ['All', 'Pending', 'Approved', 'Declined'],
+          selected: filter,
+          onSelected: (val) => setState(() => filter = val),
+        ),
+        const SizedBox(height: 14),
+        if (filtered.isEmpty)
+          const EmptyState(
+            icon: Icons.event_note_outlined,
+            message: 'No appointments match this filter.',
+          )
+        else
+          ...filtered.map(
+            (appointment) => FacultyAppointmentCard(
+              appointment: appointment,
+              onUpdate: widget.onUpdate,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// REUSABLE UI COMPONENTS
+
+class HeroBanner extends StatelessWidget {
+  final String greeting;
+  final String subtitle;
+  final String badgeText;
+  final List<Color> colors;
+  final String progressLabel;
+  final double progressValue;
+  final String progressText;
+
+  const HeroBanner({
+    super.key,
+    required this.greeting,
+    required this.subtitle,
+    required this.badgeText,
+    required this.colors,
+    required this.progressLabel,
+    required this.progressValue,
+    required this.progressText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: colors.first.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              badgeText,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            greeting,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            subtitle,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 13.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                progressLabel,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                progressText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: progressValue,
+              minHeight: 7,
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const MiniStat({super.key, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DashboardCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+
+  const DashboardCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const SectionTitle({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const Spacer(),
+          if (actionLabel != null && onAction != null)
+            TextButton(
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class FilterBar extends StatelessWidget {
+  final List<String> options;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  const FilterBar({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: options.map((opt) {
+          final isSelected = opt == selected;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(opt),
+              selected: isSelected,
+              onSelected: (_) => onSelected(opt),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String message;
+
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 42),
+      child: Column(
+        children: [
+          Icon(icon, size: 46, color: Colors.grey.shade400),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            style: TextStyle(color: Colors.grey.shade500, fontSize: 14.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DoubtCard extends StatelessWidget {
+  final Doubt doubt;
+  final VoidCallback? onDelete;
+
+  const DoubtCard({
+    super.key,
+    required this.doubt,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    doubt.subject,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  doubt.timeAgo,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color:
+                        isDark ? const Color(0xFF94A3B8) : Colors.grey.shade500,
+                  ),
+                ),
+                const Spacer(),
+                StatusChip(status: doubt.status),
+                if (onDelete != null) ...[
+                  const SizedBox(width: 4),
+                  InkWell(
+                    onTap: onDelete,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              doubt.question,
+              style: const TextStyle(fontSize: 14.5, height: 1.4),
+            ),
+            if (doubt.reply.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.green.withValues(alpha: isDark ? 0.14 : 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.green.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 15,
+                          color: Colors.green.shade600,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Faculty Reply',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            color: Colors.green.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      doubt.reply,
+                      style: const TextStyle(fontSize: 13.5, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AppointmentCard extends StatelessWidget {
+  final Appointment appointment;
+  final VoidCallback? onDelete;
+
+  const AppointmentCard({
+    super.key,
+    required this.appointment,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: isDark ? 0.2 : 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.calendar_month_rounded,
+                color: scheme.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    appointment.subject,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    appointment.faculty,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 13,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${appointment.date} • ${appointment.time}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                StatusChip(status: appointment.status),
+                if (onDelete != null) ...[
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: onDelete,
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.red.shade400,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FacultyDoubtCard extends StatelessWidget {
+  final Doubt doubt;
+  final Function(Doubt, String) onReply;
+
+  const FacultyDoubtCard({
+    super.key,
+    required this.doubt,
+    required this.onReply,
+  });
+
+  void showReplyDialog(BuildContext context) {
+    final replyController = TextEditingController(text: doubt.reply);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Reply to Doubt'),
+        content: TextField(
+          controller: replyController,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            hintText: 'Write a helpful answer...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              if (replyController.text.trim().isNotEmpty) {
+                onReply(doubt, replyController.text.trim());
+                Navigator.pop(context);
+              }
+            },
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: const Text('Send Reply'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: scheme.primary.withValues(alpha: 0.14),
+                  child: Icon(
+                    Icons.person_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        doubt.senderRole,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      Text(
+                        '${doubt.subject} • ${doubt.timeAgo}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusChip(status: doubt.status),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              doubt.question,
+              style: const TextStyle(fontSize: 14, height: 1.4),
+            ),
+            if (doubt.reply.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Reply: ${doubt.reply}',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.green.shade600,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonalIcon(
+                onPressed: () => showReplyDialog(context),
+                icon: Icon(
+                  doubt.reply.isEmpty ? Icons.reply_rounded : Icons.edit_rounded,
+                  size: 18,
+                ),
+                label: Text(doubt.reply.isEmpty ? 'Reply' : 'Edit Reply'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FacultyAppointmentCard extends StatelessWidget {
+  final Appointment appointment;
+  final Function(Appointment, String) onUpdate;
+
+  const FacultyAppointmentCard({
+    super.key,
+    required this.appointment,
+    required this.onUpdate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: scheme.primary.withValues(alpha: 0.14),
+                  child: Icon(
+                    Icons.person_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        appointment.senderRole,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      Text(
+                        appointment.subject,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusChip(status: appointment.status),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.event_rounded,
+                  size: 15,
+                  color: Colors.grey.shade500,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${appointment.date} • ${appointment.time}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+            ),
+            if (appointment.status == 'Pending') ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => onUpdate(appointment, 'Declined'),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Decline'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side:
+                            BorderSide(color: Colors.red.withValues(alpha: 0.4)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => onUpdate(appointment, 'Approved'),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text('Approve'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green.shade600,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StatusChip extends StatelessWidget {
+  final String status;
+
+  const StatusChip({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color color;
+    IconData icon;
+
+    switch (status) {
+      case 'Approved':
+      case 'Answered':
+        color = Colors.green;
+        icon = Icons.check_circle_rounded;
+        break;
+      case 'Declined':
+        color = Colors.red;
+        icon = Icons.cancel_rounded;
+        break;
+      default:
+        color = Colors.orange;
+        icon = Icons.hourglass_top_rounded;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            status,
+            style: TextStyle(
+              color: color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
